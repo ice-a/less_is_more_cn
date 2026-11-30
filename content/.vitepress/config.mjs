@@ -145,12 +145,19 @@ function writeRedirectPages(outDir) {
     } else {
       target = encodeURI(basePrefix + targetUrl.replace(/^\//, ''))
     }
+    // 目标统一成无扩展名路径（CF Pages 对 .html 会 308，直接写无扩展名可少一跳）
+    target = target
+      .replace(/\.html$/, '')
+      .replace(/\/index$/, '/')
     // 跳转页文件名统一成 .html；目录型地址写 index.html
     let outName = fromPath
     if (outName.endsWith('/')) outName += 'index.html'
     else outName = outName.replace(/\.md$/, '.html')
     // 首页由 VitePress 正常产出，不要覆盖
     if (outName === '/index.html') return
+    // 自指保护：目标就是本页自己时（如 about.md -> /about），本页是真实页面，不能写成存根
+    const selfPath = encodeURI(outName.replace(/\.html$/, '').replace(/\/index$/, '/'))
+    if (target === selfPath || target === selfPath.replace(/\/$/, '') || target === selfPath + '/') return
     const file = resolve(outDir, `.${outName}`)
     if (!file.startsWith(resolve(outDir))) return
     const dir = dirname(file)
@@ -202,8 +209,10 @@ export default defineConfig({
   lang: 'zh-CN',
   title: '爱喝水的木子',
   description: '存在即合理',
-  // 保留 .html 后缀，旧链接与跳转页命名一致
-  cleanUrls: false,
+  // 无扩展名 URL：Cloudflare Pages 会把 /xxx.html 308 到 /xxx，
+  // canonical / sitemap / 跳转页必须与线上一致使用无扩展名地址，
+  // 否则爬虫会在 .html 与无扩展名之间来回打转（GSC 重定向错误/重复网页）。
+  cleanUrls: true,
   ignoreDeadLinks: true,
   // README.md 是迁移说明，不作为页面输出
   srcExclude: ['**/README.md'],
@@ -230,7 +239,10 @@ export default defineConfig({
     transformItems(items) {
       return items.map((item) => ({
         ...item,
-        url: SITE_URL.replace(/\/$/, '') + '/' + encodeURI(item.url.replace(/^\//, '')),
+        url:
+          SITE_URL.replace(/\/$/, '') +
+          '/' +
+          encodeURI(item.url.replace(/^\//, '').replace(/\.html$/, '').replace(/\/index$/, '')),
       }))
     },
   },
@@ -284,7 +296,8 @@ gtag('js', new Date());`,
   transformHead(ctx) {
     const siteUrl = (ctx.siteConfig.sitemap && ctx.siteConfig.sitemap.hostname) || SITE_URL
     const page = ctx.page || ''
-    const path = page === 'index.md' ? '/' : '/' + page.replace(/\.md$/, '.html')
+    // 无扩展名对外路径（与 CF Pages 308 后的真实 URL 一致）
+    const path = page === 'index.md' ? '/' : '/' + page.replace(/\.md$/, '').replace(/\/index$/, '/')
     const url = siteUrl.replace(/\/$/, '') + encodeURI(path)
     const title = ctx.pageData && ctx.pageData.title ? `${ctx.pageData.title} | ${ctx.siteData.title}` : ctx.siteData.title
     const description =
@@ -357,6 +370,7 @@ gtag('js', new Date());`,
       { text: '常用导航', link: '/navigation' },
       { text: '订阅转换', link: 'https://sub.020417.xyz/' },
       { text: '关于', link: '/about' },
+      { text: '隐私', link: '/privacy' },
     ],
     socialLinks,
     docFooter: { prev: '上一个', next: '下一个' },

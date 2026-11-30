@@ -71,7 +71,7 @@ for (const file of files) {
   const url =
     rel === 'index.md'
       ? `${SITE_URL}/`
-      : `${SITE_URL}/${encodeURI(rel.replace(/\.md$/, '.html'))}`
+      : `${SITE_URL}/${encodeURI(rel.replace(/\.md$/, '').replace(/\/index$/, '/'))}`
   const desc =
     fm.description ||
     body
