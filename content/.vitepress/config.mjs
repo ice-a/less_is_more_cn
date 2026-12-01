@@ -347,9 +347,19 @@ gtag('js', new Date());`,
   // 主题没有 article-after-content 插槽，这里在渲染后的 HTML 上注入到 </main> 之前（正文末尾、页脚之上）
   transformHtml(code, id, ctx) {
     if (process.env.NODE_ENV !== 'production') return code
+    // 无障碍补丁（所有页面）：分页控件补 aria-label；无 main 地标时给容器补 role=main
+    const a11y = [
+      '<script>(function(){var f=function(){',
+      'if(!document.querySelector("main,[role=main]")){var el=document.querySelector(".Layout .container")||document.querySelector(".vp-doc");el&&el.setAttribute("role","main")}',
+      'var q=function(s,l){var e=document.querySelector(s);e&&e.setAttribute("aria-label",l)};',
+      'q(".sugar-pagination .btn-prev","上一页");q(".sugar-pagination .btn-next","下一页");q(".sugar-pagination input","页码")',
+      '};document.addEventListener("DOMContentLoaded",f);window.addEventListener("load",f)})();</script>',
+    ].join('')
     const fm = (ctx.pageData && ctx.pageData.frontmatter) || {}
     // 首页 / 隐藏页（分类落地页、时间线、导航等）不插；单篇可用 frontmatter `adsense: false` 关闭
-    if (fm.layout === 'home' || fm.hidden || fm.adsense === false) return code
+    if (fm.layout === 'home' || fm.hidden || fm.adsense === false) {
+      return code.replace('</body>', a11y + '</body>')
+    }
     const unit = [
       '<div class="adsense-auto">',
       '<ins class="adsbygoogle" style="display:block"',
@@ -360,7 +370,7 @@ gtag('js', new Date());`,
       'window.adsbygoogle.push({});}catch(e){}})();</script>',
     ].join('')
     if (code.includes('</main>')) return code.replace('</main>', unit + '</main>')
-    return code.replace('</body>', unit + '</body>')
+    return code.replace('</body>', unit + a11y + '</body>')
   },
 
   themeConfig: {
@@ -378,7 +388,8 @@ gtag('js', new Date());`,
   },
 
   // 构建结束后生成旧地址跳转页，并做两项产物级优化：
-  //   1) 把主题自带首页背景 bg.webp（650×613，90KB）换成压缩版 bg-home.webp（325×307，54KB）
+  //   1) 把主题自带首页背景 bg.webp（650×613，90KB）换成压缩版 bg-home.avif（325×306，29KB）
+  //   2) 删除已无引用的原始背景图，避免白传流量
   //   2) 删除已无引用的原始背景图，避免白传流量
   async buildEnd(siteConfig) {
     const outDir = siteConfig.outDir
@@ -390,7 +401,7 @@ gtag('js', new Date());`,
       const file = resolve(outDir, 'assets', name)
       const css = readFileSync(file, 'utf8')
       if (!bgRe.test(css)) continue
-      writeFileSync(file, css.replace(bgRe, `url(${SITE_BASE}bg-home.webp)`), 'utf8')
+      writeFileSync(file, css.replace(bgRe, `url(${SITE_BASE}bg-home.avif)`), 'utf8')
       cssHits++
     }
 
