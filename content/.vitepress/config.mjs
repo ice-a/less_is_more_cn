@@ -257,15 +257,6 @@ export default defineConfig({
     ['link', { rel: 'dns-prefetch', href: 'https://securepubads.g.doubleclick.net' }],
     ...(process.env.NODE_ENV === 'production'
       ? [
-          // Google Tag Manager（{{SECRET_9efjwufx}}）
-          ['script', { async: '', src: 'https://www.googletagmanager.com/gtm.js?id={{SECRET_9efjwufx}}' }],
-          [
-            'script',
-            {},
-            `window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());`,
-          ],
           // Microsoft Clarity（zjk1n98mr2）
           [
             'script',
@@ -313,7 +304,13 @@ gtag('js', new Date());`,
       ['meta', { property: 'og:title', content: title }],
       ['meta', { property: 'og:description', content: description }],
       ['meta', { property: 'og:url', content: url }],
+      // og:image / twitter:image：全站统一一张封面图（社交分享与目录站收录展示）
+      ['meta', { property: 'og:image', content: `${SITE_ORIGIN}${SITE_BASE}og-cover.png` }],
+      ['meta', { property: 'og:image:width', content: '1200' }],
+      ['meta', { property: 'og:image:height', content: '630' }],
+      ['meta', { property: 'og:image:alt', content: title }],
       ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
+      ['meta', { name: 'twitter:image', content: `${SITE_ORIGIN}${SITE_BASE}og-cover.png` }],
       ['meta', { name: 'twitter:title', content: title }],
       ['meta', { name: 'twitter:description', content: description }],
     ]
