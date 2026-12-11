@@ -92,12 +92,21 @@ const blogTheme = getThemeConfig({
     empty: '暂无推荐',
   },
 
-  // 页脚：按你的要求移除主题版本信息与版权 / 备案行（备案信息保留在下方注释，需要时再打开）
+  // 页脚：移除主题版本信息；版权行恒显示，备案行按构建目标区分——
+  // 只有显式设 SHOW_ICP=1 的构建（lideshan.top / Vercel）才显示备案号，
+  // Cloudflare Pages（020417.xyz）构建不设它，页脚不带备案信息。
+  // 备案号与链接也走环境变量（ICP_NAME / ICP_LINK），换备案或换域名不用改代码。
   footer: {
     version: false,
-    // copyright: 'Copyright © 2023-present 爱喝水的木子',
-    // icpRecord: { name: '豫ICP备2021025932号-1', link: 'https://beian.miit.gov.cn/' },
-    // securityRecord: { name: '豫公网安备 xxxxxxxx 号', link: 'https://www.beian.gov.cn/' },
+    copyright: 'Copyright © 2023-present 爱喝水的木子',
+    ...(process.env.SHOW_ICP && process.env.ICP_NAME
+      ? {
+          icpRecord: {
+            name: process.env.ICP_NAME,
+            link: process.env.ICP_LINK || 'https://beian.miit.gov.cn/',
+          },
+        }
+      : {}),
   },
 
   // pagefind 本地搜索（旧站的文案与分词行为照搬）

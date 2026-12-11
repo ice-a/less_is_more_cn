@@ -1,0 +1,57 @@
+name: Deploy to Vercel (lideshan.top)
+
+# 用户要求：GitHub 不自动构建。此文件仅作为 Vercel 部署的参考模板（手动触发），
+# 实际部署建议在 Vercel 控制台导入 Git 仓库并配置环境变量：
+#   CF_SITE_URL=https://lideshan.top
+#   CF_SITE_BASE=/
+#   SHOW_ICP=1
+#   ICP_NAME=豫ICP备2021025932号-1
+#   ICP_LINK=https://beian.miit.gov.cn/
+# 不需要时可删除本文件。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Build VitePress
+        run: npm run docs:build
+        env:
+          CF_SITE_URL: https://lideshan.top
+          CF_SITE_BASE: /
+          SHOW_ICP: '1'
+          ICP_NAME: 豫ICP备2021025932号-1
+          ICP_LINK: https://beian.miit.gov.cn/
+      - name: Write CNAME
+        run: echo 'lideshan.top' > content/.vitepress/dist/CNAME
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: content/.vitepress/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
